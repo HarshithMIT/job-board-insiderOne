@@ -1,0 +1,4 @@
+node_modules/
+.env
+/saved.json
+/saved.json.tmp

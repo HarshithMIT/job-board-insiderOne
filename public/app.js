@@ -60,6 +60,36 @@ async function showSaved() {
     for (const job of jobs) {
       const li = document.createElement("li");
       li.textContent = `${job.title} at ${job.company}, ${job.location}`;
+      const removeButton = document.createElement("button");
+      removeButton.type = "button";
+      removeButton.textContent = "Remove";
+
+      removeButton.addEventListener("click", async () => {
+        removeButton.disabled = true;
+
+        try {
+          const res = await fetch(
+            `/api/saved?jobId=${encodeURIComponent(job.id)}`,
+            { method: "DELETE" },
+          );
+
+          if (!res.ok) throw new Error("Remove request failed");
+        } catch {
+          removeButton.disabled = false;
+          savedStatus.textContent = "Could not remove the job. Try again.";
+          return;
+        }
+
+        await showSaved();
+
+        try {
+          await show(search.value);
+        } catch {
+          savedStatus.textContent = "Job removed. Reload to refresh the search results.";
+        }
+      });
+
+      li.append(" ", removeButton);
       savedList.append(li);
     }
   } catch {

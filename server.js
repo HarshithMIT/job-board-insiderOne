@@ -28,20 +28,28 @@ async function readSavedJobs() {
   return JSON.parse(await readFile(savedFile, "utf8"));
 }
 
-function saveJob(sessionId, jobId) {
+function updateSavedJobs(sessionId, update) {
   const operation = pendingSave.then(async () => {
     const savedBySession = await readSavedJobs();
-    const savedIds = savedBySession[sessionId] ?? [];
+    const currentIds = savedBySession[sessionId] ?? [];
+    const nextIds = update(currentIds);
 
-    if (savedIds.includes(jobId)) return;
+    if (nextIds === currentIds) return false;
 
-    savedBySession[sessionId] = [...savedIds, jobId];
+    savedBySession[sessionId] = nextIds;
     await writeFile(tempSavedFile, JSON.stringify(savedBySession, null, 2), "utf8");
     await rename(tempSavedFile, savedFile);
+    return true;
   });
 
   pendingSave = operation.catch(() => {});
   return operation;
+}
+
+function saveJob(sessionId, jobId) {
+  return updateSavedJobs(sessionId, (ids) =>
+    ids.includes(jobId) ? ids : [...ids, jobId],
+  );
 }
 
 function sendJson(res, status, body) {
@@ -119,6 +127,29 @@ export function createApp() {
       const savedJobs = jobs.filter((job) => savedIds.has(String(job.id)));
 
       return sendJson(res, 200, savedJobs);
+     }
+
+     if (req.method === "DELETE" && url.pathname === "/api/saved") {
+      const jobId = url.searchParams.get("jobId")?.trim();
+      if (!jobId) {
+        return sendJson(res, 400, { error: "jobId is required" });
+      }
+
+      const sessionId = getSessionId(req);
+      if (!sessionId) {
+        return sendJson(res, 400, { error: "Open the job board first" });
+      }
+
+      const removed = await updateSavedJobs(sessionId, (ids) =>
+        ids.includes(jobId) ? ids.filter((id) => id !== jobId) : ids,
+      );
+
+      if (!removed) {
+        return sendJson(res, 404, { error: "Job is not in your saved list" });
+      }
+
+      res.writeHead(204);
+      return res.end();
     }
     sendJson(res, 404, { error: "Not found" });
     } catch (err) {

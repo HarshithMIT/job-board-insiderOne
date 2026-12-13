@@ -105,7 +105,22 @@ export function createApp() {
         await saveJob(sessionId, jobId);
         return sendJson(res, 200, { jobId: job.id, saved: true });
       }
-      sendJson(res, 404, { error: "Not found" });
+      if (req.method === "GET" && url.pathname === "/api/saved") {
+      const sessionId = getSessionId(req);
+      if (!sessionId) {
+        return sendJson(res, 200, []);
+      }
+
+      const [jobs, savedBySession] = await Promise.all([
+        loadJobs(),
+        readSavedJobs(),
+      ]);
+      const savedIds = new Set(savedBySession[sessionId] ?? []);
+      const savedJobs = jobs.filter((job) => savedIds.has(String(job.id)));
+
+      return sendJson(res, 200, savedJobs);
+    }
+    sendJson(res, 404, { error: "Not found" });
     } catch (err) {
       console.error(err);
       sendJson(res, 500, { error: "Something went wrong" });

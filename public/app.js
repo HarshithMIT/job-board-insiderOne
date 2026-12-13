@@ -28,6 +28,7 @@ async function show(query = "") {
         }
 
         saveButton.textContent = "Saved";
+        await showSaved();
       } catch {
         saveButton.textContent = "Retry save";
         saveButton.disabled = false;
@@ -39,5 +40,35 @@ async function show(query = "") {
       }
     }
 
+const savedList = document.getElementById("saved-jobs");
+const savedStatus = document.getElementById("saved-status");
+let savedRequestId = 0;
+
+async function showSaved() {
+  const requestId = ++savedRequestId;
+
+  try {
+    const res = await fetch("/api/saved", { cache: "no-store" });
+    if (!res.ok) throw new Error("Could not load saved jobs");
+
+    const jobs = await res.json();
+    if (requestId !== savedRequestId) return;
+
+    savedList.replaceChildren();
+    savedStatus.textContent = jobs.length ? "" : "No saved jobs yet.";
+
+    for (const job of jobs) {
+      const li = document.createElement("li");
+      li.textContent = `${job.title} at ${job.company}, ${job.location}`;
+      savedList.append(li);
+    }
+  } catch {
+    if (requestId === savedRequestId) {
+      savedStatus.textContent = "Could not load saved jobs.";
+    }
+  }
+}
+
 search.addEventListener("input", () => show(search.value));
 show();
+void showSaved();

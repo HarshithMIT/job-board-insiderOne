@@ -24,3 +24,11 @@ npm test       # runs the tests in test/
 
 See the work sample brief on insiderOne: add saved jobs (save, list, remove),
 with tests, and add a short section to this README about what you built.
+
+## My Work
+
+Created simple API routes as instructed to save jobs, view saved jobs, and delete a job from the saved list. Used a json file to simulate a DB as instructed, and added it to git ignore as well. USed the same API route name (api/saved), with differet REST methods to prevent adding multiple routes and making the appliction more complex. Achieved persistant data even after page referesh, using session ID, to remember a device without having a dedicated log-in feature.
+
+All API's tested with edge cases, none of them crash our website. The server side json file to store saved jobs makes our webiste lightweight.
+
+The main functionality I would add next is a dedicated Login/Sign-Up page so we can have perisistant memory across decives and browser sessions.

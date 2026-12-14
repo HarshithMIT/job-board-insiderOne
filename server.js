@@ -94,11 +94,22 @@ export function createApp() {
         return res.end(body);
       }
       if (req.method === "POST" && url.pathname === "/api/saved") {
-        const jobId = url.searchParams.get("jobId")?.trim();
-        if (!jobId) {
-          return sendJson(res, 400, { error: "jobId is required" });
+        const chunks = [];
+        for await (const chunk of req) {
+          chunks.push(chunk);
         }
 
+        let body;
+        try {
+          body = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+        } catch {
+          return sendJson(res, 400, { error: "Request body must be valid JSON" });
+        }
+
+        const jobId = typeof body?.jobId === "string" ? body.jobId.trim() : "";
+        if (!jobId) {
+          return sendJson(res, 400, { error: "jobId must be a non-empty string" });
+        }
         const jobs = await loadJobs();
         const job = jobs.find((job) => String(job.id) === jobId);
         if (!job) {
@@ -129,8 +140,16 @@ export function createApp() {
       return sendJson(res, 200, savedJobs);
      }
 
-     if (req.method === "DELETE" && url.pathname === "/api/saved") {
-      const jobId = url.searchParams.get("jobId")?.trim();
+    const savedJobMatch = /^\/api\/saved\/([^/]+)$/.exec(url.pathname);
+
+    if (req.method === "DELETE" && savedJobMatch) {
+      let jobId;
+      try {
+        jobId = decodeURIComponent(savedJobMatch[1]).trim();
+      } catch {
+        return sendJson(res, 400, { error: "Invalid job ID in URL" });
+      }
+
       if (!jobId) {
         return sendJson(res, 400, { error: "jobId is required" });
       }

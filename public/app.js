@@ -18,11 +18,11 @@ async function show(query = "") {
       saveButton.disabled = true;
 
       try {
-        const res = await fetch(
-          `/api/saved?jobId=${encodeURIComponent(job.id)}`,
-          { method: "POST" },
-        );
-
+        const res = await fetch("/api/saved", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ jobId: String(job.id) }),
+        });
         if (!res.ok) {
           throw new Error("Save request failed");
         }
@@ -68,11 +68,9 @@ async function showSaved() {
         removeButton.disabled = true;
 
         try {
-          const res = await fetch(
-            `/api/saved?jobId=${encodeURIComponent(job.id)}`,
-            { method: "DELETE" },
-          );
-
+          const res = await fetch(`/api/saved/${encodeURIComponent(job.id)}`, {
+            method: "DELETE",
+          });
           if (!res.ok) throw new Error("Remove request failed");
         } catch {
           removeButton.disabled = false;
